@@ -187,6 +187,7 @@ public class MinecraftDownloader {
         NativesExtractor nativesExtractor = new NativesExtractor(targetDirectory);
         int extractedCount = 0;
         for(File source : mDeclaredNatives) {
+            if(!source.isFile()) throw new IOException("Native library failed to download: " + source.getName());
             nativesExtractor.extractFromAar(source);
             extractedCount++;
             ProgressLayout.setProgress(ProgressLayout.DOWNLOAD_MINECRAFT, extractedCount * 100 / totalCount,
@@ -306,7 +307,8 @@ public class MinecraftDownloader {
     private void scheduleNativeLibraryDownload(String baseRepository, DependentLibrary dependentLibrary) throws IOException {
         String libArtifactPath = Tools.artifactToPath(dependentLibrary);
         if (libArtifactPath == null) return;
-        String path = FileUtils.removeExtension(libArtifactPath) + ".aar";
+        // Maven Central has no "-mojang" build of the Android AAR, only the upstream version.
+        String path = FileUtils.removeExtension(libArtifactPath).replace("-mojang", "") + ".aar";
         String downloadUrl = baseRepository + path;
         File targetPath = new File(ProfilePathHome.getLibrariesHome(), path);
         mDeclaredNatives.add(targetPath);
