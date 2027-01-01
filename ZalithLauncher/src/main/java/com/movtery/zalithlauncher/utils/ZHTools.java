@@ -53,6 +53,12 @@ import java.io.FileOutputStream;
 import java.text.SimpleDateFormat;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoField;
 import java.util.Date;
 import java.util.Locale;
 import java.util.zip.ZipOutputStream;
@@ -246,7 +252,23 @@ public final class ZHTools {
     }
 
     public static Date getDate(String dateString) {
-        Instant instant = Instant.parse(dateString);
+        DateTimeFormatter formatter = new DateTimeFormatterBuilder()
+                .appendPattern("yyyy-MM-dd'T'HH:mm:ss")
+                .appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true)
+                .appendPattern("[XXX][X]")
+                .toFormatter()
+                .withZone(ZoneOffset.UTC);
+
+        Instant instant;
+        try {
+            instant = Instant.from(formatter.parse(dateString));
+        } catch (DateTimeParseException e) {
+            try {
+                instant = Instant.parse(dateString);
+            } catch (DateTimeParseException e2) {
+                instant = OffsetDateTime.parse(dateString).toInstant();
+            }
+        }
         return Date.from(instant);
     }
 
@@ -307,6 +329,14 @@ public final class ZHTools {
     }
 
     public static boolean isAdrenoGPU() {
+        return probeGpu(false);
+    }
+
+    public static boolean isMaliGPU() {
+        return probeGpu(true);
+    }
+
+    private static boolean probeGpu(boolean checkMali) {
         EGLDisplay eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
         if (eglDisplay == EGL14.EGL_NO_DISPLAY) {
             Logging.e("CheckVendor", "Failed to get EGL display");
@@ -361,7 +391,8 @@ public final class ZHTools {
         EGL14.eglDestroyContext(eglDisplay, context);
         EGL14.eglTerminate(eglDisplay);
 
-        Logging.d("CheckVendor", "Running on Adreno GPU: " + isAdreno);
+        Logging.d("CheckVendor", "GPU: " + vendor + " / " + renderer);
+        if (checkMali) return com.movtery.zalithlauncher.launch.RuntimeProfile.isMali(renderer);
         return isAdreno;
     }
 
