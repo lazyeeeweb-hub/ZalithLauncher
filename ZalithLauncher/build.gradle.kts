@@ -53,7 +53,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.zzz.launcher"
+        applicationId = "com.movtery.zalithlauncher"
         ndk { abiFilters += "arm64-v8a" }
         minSdk = 26
         targetSdk = 34
