@@ -7,8 +7,10 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.context.ContextExecutor
 import com.movtery.zalithlauncher.feature.download.Filters
 import com.movtery.zalithlauncher.feature.download.enums.Classify
+import com.movtery.zalithlauncher.feature.download.install.DependencyInstaller
 import com.movtery.zalithlauncher.feature.download.item.InfoItem
 import com.movtery.zalithlauncher.feature.download.item.ModLoaderWrapper
+import com.movtery.zalithlauncher.feature.download.item.ModVersionItem
 import com.movtery.zalithlauncher.feature.download.item.ScreenshotItem
 import com.movtery.zalithlauncher.feature.download.item.SearchResult
 import com.movtery.zalithlauncher.feature.download.item.VersionItem
@@ -66,6 +68,10 @@ abstract class AbstractPlatformHelper(val api: ApiHandler) {
                         context, version, getModsPath(), infoItem.title,
                         translatedName = mod?.name, taskRunning = isTaskRunning, install = { targetPath, progressKey ->
                         installMod(infoItem, version, targetPath, progressKey)
+                        val modsDir = targetPath.parentFile
+                        if (version is ModVersionItem && modsDir != null) {
+                            DependencyInstaller.install(context, this, version, modsDir)
+                        }
                     })
                 }
                 Classify.MODPACK -> {

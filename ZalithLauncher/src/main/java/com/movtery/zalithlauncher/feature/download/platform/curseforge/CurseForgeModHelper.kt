@@ -155,7 +155,10 @@ class CurseForgeModHelper {
                             }
 
                             val cacheItem = InfoCache.DependencyInfoCache.get(modId)
-                            cacheItem?.let { dependencyInfoList.add(it) }
+                            cacheItem?.let {
+                                val type = DependencyUtils.getDependencyTypeFromCurseForge(dObject.get("relationType").asString)
+                                dependencyInfoList.add(it.withType(type))
+                            }
                         }
                     }
 

@@ -42,6 +42,12 @@ open class DependenciesInfoItem(
                 ")"
     }
 
+    /** The cached project data is shared, but the dependency type differs between versions. */
+    fun withType(type: DependencyType) = DependenciesInfoItem(
+        classify, platform, projectId, slug, author, title, description,
+        downloadCount, uploadDate, iconUrl, category, modloaders, type
+    )
+
     override fun compareTo(other: DependenciesInfoItem): Int {
         return dependencyType.compareTo(other.dependencyType)
     }

@@ -1,5 +1,7 @@
 package com.movtery.zalithlauncher.feature.download.platform.modrinth
 
+import net.kdt.pojavlaunch.Tools
+import com.movtery.zalithlauncher.feature.log.Logging
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.movtery.zalithlauncher.feature.download.Filters
@@ -41,32 +43,36 @@ class ModrinthModHelper {
 
             val infoItems: MutableList<InfoItem> = ArrayList()
             responseHit@for (responseHit in responseHits) {
-                val hit = responseHit.asJsonObject
+                try {
+                    val hit = responseHit.asJsonObject
 
-                val categories = hit.get("categories").asJsonArray
-                val modloaders: MutableList<ModLoader> = ArrayList()
-                for (category in categories) {
-                    val string = category.asString
-                    if (string == "datapack") continue@responseHit //这里经常能搜到数据包，很奇怪...
-                    ModLoaderUtils.getModLoaderByModrinth(string)?.let { modloaders.add(it) }
-                }
+                    val categories = hit.get("categories").asJsonArray
+                    val modloaders: MutableList<ModLoader> = ArrayList()
+                    for (category in categories) {
+                        val string = category.asString
+                        if (string == "datapack") continue@responseHit //这里经常能搜到数据包，很奇怪...
+                        ModLoaderUtils.getModLoaderByModrinth(string)?.let { modloaders.add(it) }
+                    }
 
-                infoItems.add(
-                    ModInfoItem(
-                        classify,
-                        Platform.MODRINTH,
-                        hit.get("project_id").asString,
-                        hit.get("slug").asString,
-                        arrayOf(hit.get("author").asString),
-                        hit.get("title").asString,
-                        hit.get("description").asString,
-                        hit.get("downloads").asLong,
-                        ZHTools.getDate(hit.get("date_created").asString),
-                        ModrinthCommonUtils.getIconUrl(hit),
-                        ModrinthCommonUtils.getAllCategories(hit).toList(),
-                        modloaders
+                    infoItems.add(
+                        ModInfoItem(
+                            classify,
+                            Platform.MODRINTH,
+                            hit.get("project_id").asString,
+                            hit.get("slug").asString,
+                            arrayOf(hit.get("author").asString),
+                            hit.get("title").asString,
+                            hit.get("description").asString,
+                            hit.get("downloads").asLong,
+                            ZHTools.getDate(hit.get("date_created").asString),
+                            ModrinthCommonUtils.getIconUrl(hit),
+                            ModrinthCommonUtils.getAllCategories(hit).toList(),
+                            modloaders
+                        )
                     )
-                )
+                } catch (e: Exception) {
+                    Logging.e("ModrinthModHelper", "Skipping a result that could not be parsed\n${Tools.printToString(e)}")
+                }
             }
 
             return ModrinthCommonUtils.returnResults(lastResult, infoItems, response, responseHits)
@@ -82,7 +88,12 @@ class ModrinthModHelper {
                 if (dependencies.size() != 0) {
                     for (dependency in dependencies) {
                         val dObject = dependency.asJsonObject
-                        val dProjectId = dObject.get("project_id").asString
+                        // Some dependencies only name a version, or only an external file.
+                        val dProjectId = dObject.stringOrNull("project_id")
+                            ?: dObject.stringOrNull("version_id")?.let { versionId ->
+                                api.get("version/$versionId", JsonObject::class.java)?.stringOrNull("project_id")
+                            }
+                            ?: continue
                         val dependencyType = dObject.get("dependency_type").asString
 
                         if (invalidDependencies.contains(dProjectId)) continue
@@ -109,7 +120,7 @@ class ModrinthModHelper {
                             } else invalidDependencies.add(dProjectId)
                         }
                         InfoCache.DependencyInfoCache.get(dProjectId)?.let {
-                            dependencyInfoItems.add(it)
+                            dependencyInfoItems.add(it.withType(DependencyUtils.getDependencyTypeFromModrinth(dependencyType)))
                         }
                     }
                 }
@@ -148,6 +159,9 @@ class ModrinthModHelper {
                 )
             }
         }
+
+        private fun JsonObject.stringOrNull(key: String): String? =
+            get(key)?.takeUnless { it.isJsonNull }?.asString
 
         private fun getModLoaders(jsonArray: JsonArray): List<ModLoader> {
             val modLoaders: MutableList<ModLoader> = ArrayList()
