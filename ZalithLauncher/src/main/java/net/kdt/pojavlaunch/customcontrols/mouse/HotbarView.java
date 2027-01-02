@@ -1,7 +1,9 @@
 package net.kdt.pojavlaunch.customcontrols.mouse;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
@@ -12,8 +14,6 @@ import android.view.ViewParent;
 
 import androidx.annotation.Nullable;
 
-import com.movtery.anim.AnimPlayer;
-import com.movtery.anim.animations.Animations;
 import com.movtery.zalithlauncher.event.single.MCOptionChangeEvent;
 import com.movtery.zalithlauncher.event.single.RefreshHotbarEvent;
 import com.movtery.zalithlauncher.event.value.HotbarChangeEvent;
@@ -52,8 +52,10 @@ public class HotbarView extends View implements View.OnLayoutChangeListener, Run
     private int mLastIndex = -1;
     private int mGuiScale;
 
-    //调整判定框宽高时，用这个动画播放器播放一个淡化动画，来给用户一个当前判定框范围的反馈
-    private final AnimPlayer adjustAnimPlayer = new AnimPlayer();
+    // While the size is being adjusted, the touch box is shown for this long after the last change.
+    private static final long OUTLINE_DURATION_MS = 3000;
+    private final Paint mOutlinePaint = new Paint();
+    private final Runnable mHideOutline = () -> setAlpha(0);
 
     public HotbarView(Context context) {
         super(context);
@@ -78,9 +80,27 @@ public class HotbarView extends View implements View.OnLayoutChangeListener, Run
 
     private void init() {
         setAlpha(0);
-        setBackgroundColor(Color.parseColor("#80E64242"));
-        adjustAnimPlayer.duration(800);
-        adjustAnimPlayer.apply(new AnimPlayer.Entry(this, Animations.FadeOut));
+        setBackgroundColor(Color.parseColor("#40E64242"));
+        mOutlinePaint.setColor(Color.RED);
+        mOutlinePaint.setStyle(Paint.Style.STROKE);
+        mOutlinePaint.setStrokeWidth(4);
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        // One cell per slot, so the box can be lined up with the game's hotbar.
+        float cell = getWidth() / (float) HOTBAR_KEYS.length;
+        for (int i = 0; i < HOTBAR_KEYS.length; i++) {
+            canvas.drawRect(i * cell + 2, 2, (i + 1) * cell - 2, getHeight() - 2, mOutlinePaint);
+        }
+    }
+
+    private void showOutline() {
+        removeCallbacks(mHideOutline);
+        setAlpha(1);
+        invalidate();
+        postDelayed(mHideOutline, OUTLINE_DURATION_MS);
     }
 
     @Override
@@ -156,7 +176,7 @@ public class HotbarView extends View implements View.OnLayoutChangeListener, Run
         marginLayoutParams.leftMargin = Tools.currentDisplayMetrics.widthPixels / 2 - width / 2;
         marginLayoutParams.topMargin = Tools.currentDisplayMetrics.heightPixels - height;
         setLayoutParams(marginLayoutParams);
-        if (playAnim) adjustAnimPlayer.start();
+        if (playAnim) showOutline();
     }
 
     @SuppressWarnings("ClickableViewAccessibility") // performClick does not report coordinates.
@@ -169,6 +189,9 @@ public class HotbarView extends View implements View.OnLayoutChangeListener, Run
         int actionMasked = event.getActionMasked();
         if(isLastEventInGesture(actionMasked)) mDropGesture.cancel();
         else mDropGesture.submit();
+        // The slot may have changed by other means (scroll, number key) since the last touch,
+        // so a new touch always selects again. A double tap still needs the previous slot.
+        if(actionMasked == MotionEvent.ACTION_DOWN && !hasDoubleTapped) mLastIndex = -1;
         // Determine the hotbar slot
         float x = event.getX();
         // Ignore positions equal to mWidth because they would translate into an out-of-bounds hotbar index
@@ -221,7 +244,8 @@ public class HotbarView extends View implements View.OnLayoutChangeListener, Run
         if(v.equals(mParentView) && (left != oldLeft || right != oldRight || top != oldTop || bottom != oldBottom)) {
             // Need to post this, because it is not correct to resize the view
             // during a layout pass.
-            post(this::adaptiveReset);
+            // Re-apply the selected mode: a manual size must survive layout changes.
+            post(this);
         }
     }
 }
