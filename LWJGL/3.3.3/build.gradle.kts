@@ -93,3 +93,8 @@ java {
     sourceCompatibility = JavaVersion.VERSION_1_8
     targetCompatibility = JavaVersion.VERSION_1_8
 }
+
+// Java 8 runtimes load this jar: compile against the Java 8 API, not the build JDK's.
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(8)
+}
