@@ -94,7 +94,9 @@ java {
     targetCompatibility = JavaVersion.VERSION_1_8
 }
 
-// Java 8 runtimes load this jar: compile against the Java 8 API, not the build JDK's.
+// Java 8 runtimes load this jar, so it must link against the Java 8 class library.
 tasks.withType<JavaCompile>().configureEach {
-    options.release.set(8)
+    javaCompiler.set(javaToolchains.compilerFor {
+        languageVersion.set(JavaLanguageVersion.of(8))
+    })
 }
