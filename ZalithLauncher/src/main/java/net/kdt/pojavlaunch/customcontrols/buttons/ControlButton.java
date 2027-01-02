@@ -37,6 +37,20 @@ public class ControlButton extends TextView implements ControlInterface {
     protected boolean mIsToggled = false;
     protected boolean mIsPointerOutOfBounds = false;
 
+    private boolean mRepeating;
+    private boolean mRepeatPressed;
+    private final Runnable mRepeatTask = new Runnable() {
+        @Override
+        public void run() {
+            if (!mRepeating) return;
+            mRepeatPressed = !mRepeatPressed;
+            dispatchKeys(mRepeatPressed);
+            // One click is a press and a release, so each lasts half of the period.
+            int cps = Math.max(1, Math.min(20, mProperties.repeatCps));
+            postDelayed(this, Math.round(500f / cps));
+        }
+    };
+
     public ControlButton(ControlLayout layout, ControlData properties) {
         super(layout.getContext());
         mControlLayout = layout;
@@ -189,6 +203,69 @@ public class ControlButton extends TextView implements ControlInterface {
 
     public void sendKeyPresses(boolean isDown){
         setActivated(isDown);
+        if (!isDown && mRepeating) {
+            endRepeat();
+        } else if (isDown && canRepeat()) {
+            startRepeat();
+        } else {
+            dispatchKeys(isDown);
+        }
+    }
+
+    private boolean canRepeat() {
+        if (!mProperties.isRepeatClick) return false;
+        // Repeating these would make the launcher's own UI flicker.
+        return !mProperties.containsKeycode(ControlData.SPECIALBTN_KEYBOARD)
+                && !mProperties.containsKeycode(ControlData.SPECIALBTN_TOGGLECTRL)
+                && !mProperties.containsKeycode(ControlData.SPECIALBTN_VIRTUALMOUSE)
+                && !mProperties.containsKeycode(ControlData.SPECIALBTN_MENU);
+    }
+
+    private void startRepeat() {
+        if (mRepeating) return;
+        mRepeating = true;
+        mRepeatPressed = false;
+        mRepeatTask.run();
+    }
+
+    private void endRepeat() {
+        mRepeating = false;
+        removeCallbacks(mRepeatTask);
+        if (mRepeatPressed) {
+            mRepeatPressed = false;
+            dispatchKeys(false);
+        }
+    }
+
+    /** Stops repeating when the button can no longer be released by the player. */
+    private void cancelRepeat() {
+        // The flag is checked first: this can be reached from the View constructor.
+        if (!mRepeating) return;
+        endRepeat();
+        mIsToggled = false;
+        setActivated(false);
+        invalidate();
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (visibility != VISIBLE) cancelRepeat();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (!hasWindowFocus) cancelRepeat();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelRepeat();
+        super.onDetachedFromWindow();
+    }
+
+    private void dispatchKeys(boolean isDown){
         for(int keycode : mProperties.keycodes){
             if(keycode >= GLFW_KEY_UNKNOWN){
                 sendKeyPress(keycode, CallbackBridge.getCurrentMods(), isDown);

@@ -68,6 +68,8 @@ public class ControlData {
     public float strokeWidth;     // Dp instead of % now
     public float cornerRadius;  //0-100%
     public boolean isSwipeable;
+    public boolean isRepeatClick;
+    public int repeatCps = 10;  // Missing in older layouts, which then keep this default
     public boolean displayInGame;
     public boolean displayInMenu;
     private float width;         //Dp instead of Px now
@@ -156,6 +158,8 @@ public class ControlData {
                 controlData.isSwipeable,
                 controlData.passThruEnabled
         );
+        isRepeatClick = controlData.isRepeatClick;
+        repeatCps = controlData.repeatCps;
     }
 
     public static ControlData[] getSpecialButtons(Context context) {

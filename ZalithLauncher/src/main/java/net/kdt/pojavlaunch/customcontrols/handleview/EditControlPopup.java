@@ -78,6 +78,10 @@ public class EditControlPopup {
     @SuppressLint("UseSwitchCompatOrMaterialCode")
     protected Switch mToggleSwitch, mPassthroughSwitch, mSwipeableSwitch, mForwardLockSwitch, mAbsoluteTrackingSwitch;
     protected Spinner mOrientationSpinner;
+    @SuppressLint("UseSwitchCompatOrMaterialCode")
+    private Switch mRepeatSwitch;
+    private TextView mRepeatCpsTextView;
+    private SeekBar mRepeatCpsSeekbar;
     protected TextView[] mKeycodeTextviews = new TextView[4];
     protected SeekBar mStrokeWidthSeekbar, mCornerRadiusSeekbar, mAlphaSeekbar;
     protected TextView mStrokePercentTextView, mCornerRadiusPercentTextView, mAlphaPercentTextView;
@@ -294,6 +298,10 @@ public class EditControlPopup {
         mToggleSwitch.setChecked(data.isToggle);
         mPassthroughSwitch.setChecked(data.passThruEnabled);
         mSwipeableSwitch.setChecked(data.isSwipeable);
+        int cps = Math.max(1, Math.min(20, data.repeatCps));
+        mRepeatSwitch.setChecked(data.isRepeatClick);
+        mRepeatCpsSeekbar.setProgress(cps - 1);
+        showRepeatCps(data.isRepeatClick, cps);
 
         mDisplayInGameCheckbox.setChecked(data.displayInGame);
         mDisplayInMenuCheckbox.setChecked(data.displayInMenu);
@@ -328,6 +336,9 @@ public class EditControlPopup {
         mSwipeableSwitch.setVisibility(View.GONE);
         mPassthroughSwitch.setVisibility(View.GONE);
         mToggleSwitch.setVisibility(View.GONE);
+        mRepeatSwitch.setVisibility(View.GONE);
+        mRepeatCpsTextView.setVisibility(View.GONE);
+        mRepeatCpsSeekbar.setVisibility(View.GONE);
     }
 
     /**
@@ -352,6 +363,9 @@ public class EditControlPopup {
         mSwipeableSwitch.setVisibility(View.GONE);
         mPassthroughSwitch.setVisibility(View.GONE);
         mToggleSwitch.setVisibility(View.GONE);
+        mRepeatSwitch.setVisibility(View.GONE);
+        mRepeatCpsTextView.setVisibility(View.GONE);
+        mRepeatCpsSeekbar.setVisibility(View.GONE);
 
         mForwardLockSwitch.setVisibility(VISIBLE);
         mForwardLockSwitch.setChecked(data.forwardLock);
@@ -381,6 +395,12 @@ public class EditControlPopup {
     }
 
 
+    private void showRepeatCps(boolean visible, int cps) {
+        mRepeatCpsTextView.setText(context.getString(R.string.customctrl_repeat_cps, cps));
+        mRepeatCpsTextView.setVisibility(visible ? VISIBLE : GONE);
+        mRepeatCpsSeekbar.setVisibility(visible ? VISIBLE : GONE);
+    }
+
     private void bindLayout() {
         mRootView = mScrollView.findViewById(R.id.edit_layout);
         mNameEditText = mScrollView.findViewById(R.id.editName_editText);
@@ -390,6 +410,9 @@ public class EditControlPopup {
         mPassthroughSwitch = mScrollView.findViewById(R.id.checkboxPassThrough);
         mSwipeableSwitch = mScrollView.findViewById(R.id.checkboxSwipeable);
         mForwardLockSwitch = mScrollView.findViewById(R.id.checkboxForwardLock);
+        mRepeatSwitch = mScrollView.findViewById(R.id.checkboxRepeatClick);
+        mRepeatCpsTextView = mScrollView.findViewById(R.id.editRepeatCps_textView);
+        mRepeatCpsSeekbar = mScrollView.findViewById(R.id.editRepeatCps_seekbar);
         mAbsoluteTrackingSwitch = mScrollView.findViewById(R.id.checkboxAbsoluteFingerTracking);
         mKeycodeSpinners[0] = mScrollView.findViewById(R.id.editMapping_spinner_1);
         mKeycodeSpinners[1] = mScrollView.findViewById(R.id.editMapping_spinner_2);
@@ -473,6 +496,27 @@ public class EditControlPopup {
         mToggleSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (internalChanges) return;
             mCurrentlyEditedButton.getProperties().isToggle = isChecked;
+        });
+        mRepeatSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (internalChanges) return;
+            mCurrentlyEditedButton.getProperties().isRepeatClick = isChecked;
+            showRepeatCps(isChecked, mRepeatCpsSeekbar.getProgress() + 1);
+        });
+        mRepeatCpsSeekbar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (internalChanges || !fromUser) return;
+                mCurrentlyEditedButton.getProperties().repeatCps = progress + 1;
+                showRepeatCps(mRepeatSwitch.isChecked(), progress + 1);
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
         });
         mPassthroughSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (internalChanges) return;

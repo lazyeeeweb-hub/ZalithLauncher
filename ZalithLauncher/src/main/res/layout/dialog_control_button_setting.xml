@@ -289,6 +289,31 @@
             app:layout_constraintTop_toBottomOf="@id/checkboxPassThrough"
             tools:ignore="UseSwitchCompatOrMaterialXml" />
 
+        <!-- REPEAT CLICK SECTION -->
+        <Switch
+            android:id="@+id/checkboxRepeatClick"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_36sdp"
+            android:text="@string/customctrl_repeat_click"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/checkboxSwipeable"
+            tools:ignore="UseSwitchCompatOrMaterialXml" />
+
+        <TextView
+            android:id="@+id/editRepeatCps_textView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/checkboxRepeatClick" />
+
+        <SeekBar
+            android:id="@+id/editRepeatCps_seekbar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_30sdp"
+            android:max="19"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/editRepeatCps_textView" />
+
         <!-- FORWARD LOCK SECTION -->
         <Switch
             android:id="@+id/checkboxForwardLock"
@@ -296,7 +321,7 @@
             android:layout_height="@dimen/_36sdp"
             android:text="@string/customctrl_forward_lock"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/checkboxSwipeable"
+            app:layout_constraintTop_toBottomOf="@id/editRepeatCps_seekbar"
             tools:ignore="UseSwitchCompatOrMaterialXml" />
 
         <Switch
