@@ -3685,6 +3685,21 @@ public final class GLCapabilities {
     /** Off-heap array of the above function addresses. */
     final PointerBuffer addresses;
 
+    public boolean GL_APPLE_aux_depth_stencil;
+    public boolean GL_APPLE_client_storage;
+    public boolean GL_APPLE_element_array;
+    public boolean GL_APPLE_fence;
+    public boolean GL_APPLE_float_pixels;
+    public boolean GL_APPLE_flush_buffer_range;
+    public boolean GL_APPLE_object_purgeable;
+    public boolean GL_APPLE_rgb_422;
+    public boolean GL_APPLE_row_bytes;
+    public boolean GL_APPLE_texture_range;
+    public boolean GL_APPLE_vertex_array_object;
+    public boolean GL_APPLE_vertex_array_range;
+    public boolean GL_APPLE_vertex_program_evaluators;
+    public boolean GL_APPLE_ycbcr_422;
+
     GLCapabilities(FunctionProvider provider, Set<String> ext, boolean fc, IntFunction<PointerBuffer> bufferFactory) {
         forwardCompatible = fc;
 
