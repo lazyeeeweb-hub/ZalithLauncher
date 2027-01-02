@@ -8,6 +8,7 @@ jobs:
     timeout-minutes: 60
     env:
       KS_PASS: ${{ secrets.KS_PASS }}
+      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
